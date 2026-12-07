@@ -1,0 +1,895 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101116">
+  <meta name="description" content="게임 취향을 바탕으로 새 게임을 추천받거나, 플레이한 게임과 비슷한 게임을 찾아보세요.">
+  <title>플레이로그 — 내 취향 게임 추천</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101116;
+      --surface: #181a22;
+      --line: #2b2e39;
+      --ink: #f3f2f8;
+      --muted: #a0a2b1;
+      --accent: #b6f36b;
+      --accent-ink: #171b12;
+      --purple: #c5a6ff;
+      --danger: #ff9a9a;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse at 50% -18%, rgba(116,87,181,.2), transparent 42%),
+        var(--bg);
+      font-family: Inter, "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    }
+
+    button, input { font: inherit; }
+    button { color: inherit; }
+
+    .topbar {
+      border-bottom: 1px solid rgba(255,255,255,.07);
+      background: rgba(16,17,22,.86);
+      backdrop-filter: blur(16px);
+    }
+
+    .topbar-inner, main, footer {
+      width: min(100% - 40px, 1000px);
+      margin-inline: auto;
+    }
+
+    .topbar-inner {
+      min-height: 72px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--ink);
+      font-size: 1.08rem;
+      font-weight: 850;
+      letter-spacing: -.04em;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 32px;
+      height: 32px;
+      place-items: center;
+      border-radius: 10px;
+      color: var(--accent-ink);
+      background: var(--accent);
+      font-size: 1.1rem;
+    }
+
+    nav { display: flex; gap: 8px; }
+
+    .tab-button {
+      padding: 10px 14px;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      color: var(--muted);
+      background: transparent;
+      cursor: pointer;
+      font-size: .86rem;
+      font-weight: 700;
+    }
+
+    .tab-button[aria-selected="true"] {
+      border-color: #363943;
+      color: var(--accent);
+      background: #1b1e25;
+    }
+
+    main { padding-block: 58px 82px; }
+
+    .hero {
+      max-width: 700px;
+      margin: 0 auto 34px;
+      text-align: center;
+    }
+
+    .eyebrow {
+      margin: 0 0 15px;
+      color: var(--accent);
+      font-size: .74rem;
+      font-weight: 800;
+      letter-spacing: .15em;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2.4rem, 7vw, 4.3rem);
+      line-height: 1.12;
+      letter-spacing: -.075em;
+    }
+
+    h1 span { color: var(--accent); }
+
+    .intro {
+      margin: 16px 0 0;
+      color: var(--muted);
+      font-size: .98rem;
+      line-height: 1.75;
+    }
+
+    .panel {
+      max-width: 800px;
+      margin-inline: auto;
+      padding: clamp(22px, 5vw, 38px);
+      border: 1px solid #2b2e39;
+      border-radius: 20px;
+      background: rgba(24,26,34,.92);
+      box-shadow: 0 18px 60px rgba(0,0,0,.2);
+    }
+
+    .panel[hidden], [hidden] { display: none !important; }
+
+    .panel-heading { margin-bottom: 28px; }
+    .panel-heading h2 { margin: 0; font-size: 1.35rem; letter-spacing: -.04em; }
+    .panel-heading p { margin: 8px 0 0; color: var(--muted); font-size: .87rem; line-height: 1.65; }
+
+    fieldset {
+      min-width: 0;
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+
+    .question + .question {
+      margin-top: 27px;
+      padding-top: 24px;
+      border-top: 1px solid rgba(255,255,255,.07);
+    }
+
+    .question legend {
+      margin-bottom: 13px;
+      font-size: .94rem;
+      font-weight: 750;
+    }
+
+    .question legend span {
+      margin-left: 5px;
+      color: #858796;
+      font-size: .75rem;
+      font-weight: 500;
+    }
+
+    .option-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+    }
+
+    .option {
+      position: relative;
+      cursor: pointer;
+    }
+
+    .option input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+    }
+
+    .option span {
+      display: inline-flex;
+      min-height: 39px;
+      align-items: center;
+      padding: 8px 13px;
+      border: 1px solid #343743;
+      border-radius: 10px;
+      color: #c0c1cb;
+      background: #1b1d26;
+      font-size: .82rem;
+      transition: border-color .16s, color .16s, background .16s;
+    }
+
+    .option:hover span { border-color: #5b5e6b; }
+    .option input:checked + span {
+      border-color: rgba(182,243,107,.7);
+      color: var(--accent);
+      background: rgba(182,243,107,.08);
+    }
+
+    .option input:focus-visible + span {
+      outline: 3px solid var(--purple);
+      outline-offset: 3px;
+    }
+
+    .primary-button {
+      display: inline-flex;
+      min-height: 46px;
+      align-items: center;
+      justify-content: center;
+      padding: 0 18px;
+      border: 0;
+      border-radius: 11px;
+      color: var(--accent-ink);
+      background: var(--accent);
+      cursor: pointer;
+      font-weight: 800;
+      transition: filter .16s, transform .16s;
+    }
+
+    .primary-button:hover:not(:disabled) { filter: brightness(1.07); }
+    .primary-button:active:not(:disabled) { transform: scale(.98); }
+    .primary-button:disabled { cursor: wait; opacity: .58; }
+
+    button:focus-visible, a:focus-visible, input:focus-visible {
+      outline: 3px solid var(--purple);
+      outline-offset: 3px;
+    }
+
+    .form-actions {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-top: 30px;
+    }
+
+    .form-message, .search-status {
+      min-height: 1.4em;
+      margin: 0;
+      color: var(--muted);
+      font-size: .83rem;
+      line-height: 1.55;
+    }
+
+    .form-message.error, .search-status.error { color: var(--danger); }
+
+    .recommendations {
+      margin-top: 35px;
+    }
+
+    .recommendations-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      gap: 14px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .recommendations-heading h3 { margin: 0; font-size: 1.1rem; letter-spacing: -.03em; }
+    .recommendations-heading p { margin: 6px 0 0; color: var(--muted); font-size: .82rem; }
+
+    .game-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 15px;
+    }
+
+    .game-card {
+      min-width: 0;
+      padding: 19px;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      background: linear-gradient(145deg, rgba(255,255,255,.035), transparent 75%), #181a22;
+      animation: appear .22s ease both;
+    }
+
+    @keyframes appear {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .game-card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .game-card h4 { margin: 0; font-size: 1rem; line-height: 1.45; letter-spacing: -.035em; }
+    .game-card h4 small {
+      display: block;
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: .75rem;
+      font-weight: 500;
+      letter-spacing: 0;
+    }
+
+    .match-score {
+      flex: 0 0 auto;
+      padding: 5px 8px;
+      border-radius: 8px;
+      color: var(--accent);
+      background: rgba(182,243,107,.09);
+      font-size: .75rem;
+      font-weight: 800;
+    }
+
+    .game-description {
+      margin: 14px 0;
+      color: #b3b4c0;
+      font-size: .84rem;
+      line-height: 1.7;
+      word-break: keep-all;
+    }
+
+    .tag-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tag {
+      padding: 5px 8px;
+      border: 1px solid #30323e;
+      border-radius: 7px;
+      color: #b4b5c2;
+      font-size: .69rem;
+    }
+
+    .game-footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255,255,255,.07);
+      color: #898b99;
+      font-size: .73rem;
+    }
+
+    .empty-state {
+      margin-top: 16px;
+      padding: 35px 20px;
+      border: 1px dashed #353744;
+      border-radius: 14px;
+      color: var(--muted);
+      font-size: .87rem;
+      line-height: 1.65;
+      text-align: center;
+    }
+
+    .empty-state strong { display: block; margin-bottom: 5px; color: var(--ink); }
+
+    .played-form {
+      display: flex;
+      gap: 10px;
+      padding: 7px;
+      border: 1px solid #383a46;
+      border-radius: 14px;
+      background: #14161c;
+    }
+
+    .played-form:focus-within { border-color: rgba(182,243,107,.65); }
+
+    #played-game-query {
+      width: 100%;
+      min-width: 0;
+      padding: 11px 10px;
+      border: 0;
+      outline: 0;
+      color: var(--ink);
+      background: transparent;
+      font-size: .94rem;
+    }
+
+    #played-game-query::placeholder { color: #777987; }
+    #played-game-query:focus-visible { outline: 0; }
+
+    .search-results { display: grid; gap: 8px; margin-top: 15px; }
+
+    .steam-result {
+      display: flex;
+      width: 100%;
+      align-items: center;
+      gap: 12px;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      color: var(--ink);
+      background: #1a1c24;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color .16s, background .16s;
+    }
+
+    .steam-result:hover, .steam-result[aria-pressed="true"] {
+      border-color: rgba(182,243,107,.6);
+      background: rgba(182,243,107,.055);
+    }
+
+    .steam-result img {
+      width: 92px;
+      height: 44px;
+      flex: 0 0 auto;
+      border-radius: 6px;
+      background: #282a32;
+      object-fit: cover;
+    }
+
+    .steam-result-name { font-size: .87rem; font-weight: 700; }
+    .steam-result-meta { display: block; margin-top: 5px; color: var(--muted); font-size: .73rem; }
+
+    .similar-actions { display: flex; align-items: center; gap: 14px; margin-top: 17px; }
+    .source-note { margin: 18px 0 0; color: #858796; font-size: .75rem; line-height: 1.6; }
+    .source-game {
+      margin-top: 22px;
+      padding: 16px;
+      border: 1px solid #343743;
+      border-radius: 13px;
+      background: #14161c;
+    }
+
+    .source-game strong { display: block; margin-bottom: 7px; color: var(--accent); font-size: .9rem; }
+    .source-game p { margin: 0; color: #b3b4c0; font-size: .82rem; line-height: 1.65; }
+
+    .steam-link {
+      color: var(--accent);
+      font-size: .77rem;
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .steam-link:hover { text-decoration: underline; }
+
+    footer {
+      padding: 18px 0 27px;
+      border-top: 1px solid rgba(255,255,255,.07);
+      color: #777987;
+      font-size: .75rem;
+      line-height: 1.7;
+      text-align: center;
+    }
+
+    @media (max-width: 640px) {
+      .topbar-inner, main, footer { width: min(100% - 28px, 1000px); }
+      .topbar-inner { min-height: 64px; }
+      nav { gap: 3px; }
+      .tab-button { padding: 9px; font-size: .76rem; }
+      main { padding-top: 42px; }
+      .game-list { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 430px) {
+      .brand { gap: 7px; font-size: .96rem; }
+      .brand-mark { width: 28px; height: 28px; }
+      .tab-button { padding-inline: 7px; font-size: .7rem; }
+      .hero { margin-bottom: 25px; }
+      .intro { font-size: .9rem; }
+      .played-form { flex-wrap: wrap; }
+      .played-form .primary-button { width: 100%; }
+      .form-actions, .similar-actions { align-items: flex-start; flex-direction: column; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#" aria-label="플레이로그 홈">
+        <span class="brand-mark" aria-hidden="true">▶</span>
+        플레이로그
+      </a>
+      <nav aria-label="추천 방식 선택">
+        <button class="tab-button" type="button" data-panel="quiz-panel" aria-selected="true">취향으로 추천</button>
+        <button class="tab-button" type="button" data-panel="played-panel" aria-selected="false">해본 게임으로 추천</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="page-title">
+      <p class="eyebrow">YOUR NEXT FAVORITE GAME</p>
+      <h1 id="page-title">내 취향에 딱 맞는<br><span>게임을 찾아봐요.</span></h1>
+      <p class="intro">게임을 좋아하는 방식에 답하거나, 이미 플레이한 게임을 알려주세요.<br>취향에 맞는 다음 플레이를 함께 찾아드릴게요.</p>
+    </section>
+
+    <section class="panel" id="quiz-panel" aria-labelledby="quiz-title">
+      <div class="panel-heading">
+        <h2 id="quiz-title">내 게임 취향 알아보기</h2>
+        <p>좋아하는 장르와 플레이 스타일을 골라주세요. 선택한 취향이 많을수록 추천이 더 세밀해져요.</p>
+      </div>
+
+      <form id="quiz-form">
+        <fieldset class="question">
+          <legend>어떤 장르가 끌리나요? <span>여러 개 선택 가능</span></legend>
+          <div class="option-grid">
+            <label class="option"><input type="checkbox" name="genre" value="액션"><span>⚔ 액션</span></label>
+            <label class="option"><input type="checkbox" name="genre" value="RPG"><span>🧙 RPG</span></label>
+            <label class="option"><input type="checkbox" name="genre" value="퍼즐"><span>🧩 퍼즐</span></label>
+            <label class="option"><input type="checkbox" name="genre" value="시뮬레이션"><span>🌱 시뮬레이션</span></label>
+            <label class="option"><input type="checkbox" name="genre" value="오픈월드"><span>🗺 오픈월드</span></label>
+            <label class="option"><input type="checkbox" name="genre" value="인디"><span>✨ 인디</span></label>
+            <label class="option"><input type="checkbox" name="genre" value="협동"><span>🧑‍🤝‍🧑 협동</span></label>
+            <label class="option"><input type="checkbox" name="genre" value="전략"><span>♟ 전략</span></label>
+            <label class="option"><input type="checkbox" name="genre" value="로그라이크"><span>🔁 로그라이크</span></label>
+            <label class="option"><input type="checkbox" name="genre" value="공포"><span>👻 공포</span></label>
+            <label class="option"><input type="checkbox" name="genre" value="생존"><span>⛺ 생존</span></label>
+            <label class="option"><input type="checkbox" name="genre" value="슈팅"><span>🎯 슈팅</span></label>
+            <label class="option"><input type="checkbox" name="genre" value="플랫포머"><span>🏃 플랫포머</span></label>
+            <label class="option"><input type="checkbox" name="genre" value="레이싱"><span>🏎 레이싱</span></label>
+            <label class="option"><input type="checkbox" name="genre" value="추리"><span>🔎 추리</span></label>
+            <label class="option"><input type="checkbox" name="genre" value="덱빌딩"><span>🃏 덱빌딩</span></label>
+          </div>
+        </fieldset>
+
+        <fieldset class="question">
+          <legend>어떤 방식으로 플레이하는 걸 좋아하나요? <span>여러 개 선택 가능</span></legend>
+          <div class="option-grid">
+            <label class="option"><input type="checkbox" name="playstyle" value="탐험"><span>🧭 탐험하고 발견하기</span></label>
+            <label class="option"><input type="checkbox" name="playstyle" value="전투"><span>⚡ 빠른 전투</span></label>
+            <label class="option"><input type="checkbox" name="playstyle" value="성장"><span>📈 캐릭터 성장</span></label>
+            <label class="option"><input type="checkbox" name="playstyle" value="건설"><span>🧱 건설과 꾸미기</span></label>
+            <label class="option"><input type="checkbox" name="playstyle" value="생존"><span>🪵 자원 수집과 생존</span></label>
+            <label class="option"><input type="checkbox" name="playstyle" value="전략"><span>🧠 계획과 전략</span></label>
+            <label class="option"><input type="checkbox" name="playstyle" value="이야기"><span>🎭 선택과 이야기</span></label>
+            <label class="option"><input type="checkbox" name="playstyle" value="협동"><span>🤝 함께 해결하기</span></label>
+            <label class="option"><input type="checkbox" name="playstyle" value="레이싱"><span>🏁 속도와 레이싱</span></label>
+          </div>
+        </fieldset>
+
+        <fieldset class="question">
+          <legend>주로 어떻게 플레이하나요?</legend>
+          <div class="option-grid">
+            <label class="option"><input type="radio" name="mode" value="solo"><span>🎧 혼자 몰입하기</span></label>
+            <label class="option"><input type="radio" name="mode" value="coop"><span>🎮 친구와 함께하기</span></label>
+          </div>
+        </fieldset>
+
+        <fieldset class="question">
+          <legend>게임에서 어떤 재미를 찾나요? <span>여러 개 선택 가능</span></legend>
+          <div class="option-grid">
+            <label class="option"><input type="checkbox" name="mood" value="힐링"><span>☁️ 편안한 힐링</span></label>
+            <label class="option"><input type="checkbox" name="mood" value="스토리"><span>📖 몰입감 있는 스토리</span></label>
+            <label class="option"><input type="checkbox" name="mood" value="도전"><span>🔥 도전과 성취</span></label>
+            <label class="option"><input type="checkbox" name="mood" value="탐험"><span>🔭 자유로운 탐험</span></label>
+            <label class="option"><input type="checkbox" name="mood" value="창작"><span>🎨 만들고 꾸미기</span></label>
+            <label class="option"><input type="checkbox" name="mood" value="긴장"><span>😱 긴장감과 스릴</span></label>
+            <label class="option"><input type="checkbox" name="mood" value="경쟁"><span>🏆 경쟁과 승부</span></label>
+            <label class="option"><input type="checkbox" name="mood" value="전략"><span>🧩 생각하는 재미</span></label>
+            <label class="option"><input type="checkbox" name="mood" value="수집"><span>💎 수집과 완성</span></label>
+            <label class="option"><input type="checkbox" name="mood" value="유머"><span>😄 유쾌한 분위기</span></label>
+          </div>
+        </fieldset>
+
+        <fieldset class="question">
+          <legend>원하는 난이도는 어느 쪽인가요?</legend>
+          <div class="option-grid">
+            <label class="option"><input type="radio" name="difficulty" value="편안"><span>🌿 편안하게 즐기기</span></label>
+            <label class="option"><input type="radio" name="difficulty" value="보통"><span>⚖️ 적당한 도전</span></label>
+            <label class="option"><input type="radio" name="difficulty" value="어려움"><span>💪 어려운 도전도 좋아요</span></label>
+          </div>
+        </fieldset>
+
+        <fieldset class="question">
+          <legend>한 번 플레이할 때 어느 정도 시간이 좋나요?</legend>
+          <div class="option-grid">
+            <label class="option"><input type="radio" name="session" value="짧게"><span>☕ 짧게 한 판</span></label>
+            <label class="option"><input type="radio" name="session" value="보통"><span>🎮 적당히 즐기기</span></label>
+            <label class="option"><input type="radio" name="session" value="길게"><span>🌙 오래 몰입하기</span></label>
+          </div>
+        </fieldset>
+
+        <div class="form-actions">
+          <button class="primary-button" type="submit">내 취향 게임 추천받기</button>
+          <p class="form-message" id="quiz-message" role="status">최소 한 가지 항목을 골라주세요.</p>
+        </div>
+      </form>
+
+      <section class="recommendations" id="quiz-results" aria-live="polite" hidden>
+        <div class="recommendations-heading">
+          <div>
+            <h3>이런 게임은 어때요?</h3>
+            <p id="quiz-result-summary"></p>
+          </div>
+        </div>
+        <div class="game-list" id="quiz-game-list"></div>
+      </section>
+    </section>
+
+    <section class="panel" id="played-panel" aria-labelledby="played-title" hidden>
+      <div class="panel-heading">
+        <h2 id="played-title">해본 게임과 비슷한 게임 찾기</h2>
+        <p>게임 이름을 검색하고 정확한 항목을 선택하면, Steam의 게임 정보와 유사 게임 추천을 불러와요.</p>
+      </div>
+
+      <form class="played-form" id="game-search-form" role="search">
+        <input id="played-game-query" type="search" placeholder="예: Hades, Stardew Valley, 엘든 링" autocomplete="off" aria-label="플레이한 게임 이름">
+        <button class="primary-button" id="game-search-button" type="submit">Steam에서 게임 검색</button>
+      </form>
+      <p class="search-status" id="search-status" role="status" aria-live="polite">게임 제목을 검색하면 Steam 스토어의 일치 항목을 찾아요.</p>
+      <div class="search-results" id="search-results"></div>
+
+      <div class="similar-actions">
+        <button class="primary-button" id="similar-button" type="button" disabled>비슷한 게임 추천받기</button>
+        <p class="search-status" id="similar-status" role="status" aria-live="polite"></p>
+      </div>
+      <section id="similar-results" aria-live="polite" hidden>
+        <div class="source-game" id="source-game"></div>
+        <div class="recommendations-heading" style="margin-top: 25px;">
+          <div>
+            <h3>함께 즐겨볼 만한 게임</h3>
+            <p>Steam에서 선택한 게임과 비슷한 항목을 가져왔어요.</p>
+          </div>
+          <a class="steam-link" id="source-link" href="#" target="_blank" rel="noopener noreferrer">Steam에서 원본 보기 ↗</a>
+        </div>
+        <div class="game-list" id="similar-game-list"></div>
+      </section>
+      <p class="source-note">검색 및 유사 게임 정보 제공: Steam 스토어. Steam에 등록되지 않은 게임은 검색되지 않을 수 있어요.</p>
+    </section>
+  </main>
+
+  <footer>
+    취향 추천은 사이트에 포함된 게임 목록을 바탕으로 제공하고, 해본 게임 추천은 Steam의 공개 게임 정보를 사용합니다.
+  </footer>
+
+  <script>
+    const catalog = [
+      { title: "젤다의 전설: 왕국의 눈물", english: "The Legend of Zelda: Tears of the Kingdom", description: "하이랄의 대지와 하늘, 지하를 탐험하며 능력을 활용해 자신만의 모험을 펼치는 오픈월드 액션 어드벤처.", genres: ["오픈월드", "액션", "퍼즐"], moods: ["탐험", "도전"], playstyles: ["탐험", "전투", "건설"], difficulty: "보통", session: "길게", modes: ["solo"], platforms: ["Nintendo Switch"], year: 2023 },
+      { title: "모여봐요 동물의 숲", english: "Animal Crossing: New Horizons", description: "무인도에서 집과 마을을 꾸미고 이웃과 교류하며, 현실 시간에 맞춰 느긋한 일상을 보내는 생활 시뮬레이션.", genres: ["시뮬레이션"], moods: ["힐링", "창작"], playstyles: ["건설"], difficulty: "편안", session: "보통", modes: ["solo", "coop"], platforms: ["Nintendo Switch"], year: 2020 },
+      { title: "마인크래프트", english: "Minecraft", description: "블록 세계에서 자원을 모으고 건축하거나 생존하는 샌드박스 게임. 혼자 또는 친구들과 창작과 모험을 즐겨요.", genres: ["시뮬레이션", "오픈월드", "생존"], moods: ["탐험", "창작"], playstyles: ["탐험", "건설", "생존"], difficulty: "보통", session: "길게", modes: ["solo", "coop"], platforms: ["PC", "콘솔", "모바일"], year: 2011 },
+      { title: "발더스 게이트 3", english: "Baldur's Gate 3", description: "선택에 따라 이야기가 달라지는 판타지 RPG. 턴제 전투와 동료와의 모험을 혼자 또는 온라인 협동으로 경험할 수 있어요.", genres: ["RPG", "전략"], moods: ["스토리", "도전", "전략"], playstyles: ["전투", "성장", "전략", "이야기", "협동"], difficulty: "보통", session: "길게", modes: ["solo", "coop"], platforms: ["PC", "PlayStation 5", "Xbox Series X|S"], year: 2023 },
+      { title: "스타듀 밸리", english: "Stardew Valley", description: "낡은 농장을 물려받아 작물을 키우고 마을 사람들과 친해지는 인디 농장 시뮬레이션. 온라인 협동 농장도 만들 수 있어요.", genres: ["인디", "시뮬레이션", "RPG"], moods: ["힐링", "창작", "수집"], playstyles: ["성장", "건설", "협동"], difficulty: "편안", session: "보통", modes: ["solo", "coop"], platforms: ["PC", "콘솔", "모바일"], year: 2016 },
+      { title: "하데스", english: "Hades", description: "그리스 신화 속 지하 세계를 탈출하기 위해 매번 달라지는 전투에 도전하는 로그라이크 액션 게임. 캐릭터 중심의 스토리도 매력적이에요.", genres: ["인디", "액션", "RPG", "로그라이크"], moods: ["도전", "스토리"], playstyles: ["전투", "성장"], difficulty: "어려움", session: "짧게", modes: ["solo"], platforms: ["PC", "PlayStation", "Xbox", "Nintendo Switch"], year: 2020 },
+      { title: "오버쿡드! 2", english: "Overcooked! 2", description: "주방에서 재료를 손질하고 요리를 완성하는 정신없는 협동 파티 게임. 최대 4명이 온라인이나 로컬로 호흡을 맞춰요.", genres: ["협동", "시뮬레이션"], moods: ["창작", "경쟁", "유머"], playstyles: ["협동"], difficulty: "보통", session: "짧게", modes: ["coop"], platforms: ["PC", "PlayStation", "Xbox", "Nintendo Switch"], year: 2018 },
+      { title: "엘든 링", english: "Elden Ring", description: "광활한 틈새의 땅을 탐험하고 강력한 적과 맞서는 판타지 액션 RPG. 자유로운 탐험과 도전적인 보스 전투가 중심이에요.", genres: ["오픈월드", "액션", "RPG"], moods: ["탐험", "도전"], playstyles: ["탐험", "전투", "성장"], difficulty: "어려움", session: "길게", modes: ["solo"], platforms: ["PC", "PlayStation", "Xbox"], year: 2022 },
+      { title: "언패킹", english: "Unpacking", description: "이삿짐 상자를 풀어 물건을 정리하면서 한 사람의 삶을 따라가는 잔잔한 인디 퍼즐 게임.", genres: ["인디", "퍼즐", "시뮬레이션"], moods: ["힐링", "스토리", "창작"], playstyles: ["건설", "이야기"], difficulty: "편안", session: "짧게", modes: ["solo"], platforms: ["PC", "PlayStation", "Xbox", "Nintendo Switch", "모바일"], year: 2021 },
+      { title: "포탈 2", english: "Portal 2", description: "포털을 활용해 공간 퍼즐을 풀어가는 SF 어드벤처. 별도의 협동 캠페인에서는 두 명이 함께 퍼즐에 도전해요.", genres: ["퍼즐", "협동", "추리"], moods: ["스토리", "도전", "유머"], playstyles: ["전략", "이야기", "협동"], difficulty: "보통", session: "보통", modes: ["solo", "coop"], platforms: ["PC", "PlayStation", "Xbox", "Nintendo Switch"], year: 2011 },
+      { title: "잇 테이크스 투", english: "It Takes Two", description: "두 주인공이 힘을 합쳐 다양한 협동 스테이지를 통과하는 어드벤처. 처음부터 끝까지 2인 플레이로 진행돼요.", genres: ["협동", "액션", "플랫포머"], moods: ["스토리", "탐험", "유머"], playstyles: ["탐험", "전투", "이야기", "협동"], difficulty: "보통", session: "보통", modes: ["coop"], platforms: ["PC", "PlayStation", "Xbox", "Nintendo Switch"], year: 2021 },
+      { title: "할로우 나이트", english: "Hollow Knight", description: "광대한 지하 왕국을 탐험하며 비밀과 적을 만나는 손그림풍 인디 액션 어드벤처. 정교한 탐험과 도전적인 전투가 특징이에요.", genres: ["인디", "액션", "플랫포머"], moods: ["탐험", "도전", "수집"], playstyles: ["탐험", "전투"], difficulty: "어려움", session: "길게", modes: ["solo"], platforms: ["PC", "PlayStation", "Xbox", "Nintendo Switch"], year: 2017 },
+      { title: "슬레이 더 스파이어", english: "Slay the Spire", description: "카드를 모아 덱을 만들고 매번 달라지는 탑을 오르는 로그라이크 덱빌딩 게임.", genres: ["로그라이크", "덱빌딩", "전략"], moods: ["도전", "전략", "수집"], playstyles: ["전투", "전략"], difficulty: "어려움", session: "보통", modes: ["solo"], platforms: ["PC", "콘솔", "모바일"], year: 2019 },
+      { title: "셀레스트", english: "Celeste", description: "정밀한 점프 액션으로 산을 오르며 주인공의 이야기를 만나는 도전적인 인디 플랫포머.", genres: ["인디", "플랫포머"], moods: ["도전", "스토리"], playstyles: ["전투", "이야기"], difficulty: "어려움", session: "짧게", modes: ["solo"], platforms: ["PC", "PlayStation", "Xbox", "Nintendo Switch"], year: 2018 },
+      { title: "서브노티카", english: "Subnautica", description: "외계 바다를 탐험하고 자원을 모아 장비와 기지를 만들며 살아남는 해양 생존 어드벤처.", genres: ["생존", "오픈월드"], moods: ["탐험", "긴장", "창작"], playstyles: ["탐험", "건설", "생존"], difficulty: "보통", session: "길게", modes: ["solo"], platforms: ["PC", "PlayStation", "Xbox", "Nintendo Switch"], year: 2018 },
+      { title: "바이오하자드 RE:4", english: "Resident Evil 4", description: "위험한 마을에서 생존하며 퍼즐과 전투를 돌파하는 액션 호러 게임.", genres: ["공포", "액션", "슈팅"], moods: ["긴장", "도전"], playstyles: ["전투", "이야기"], difficulty: "어려움", session: "보통", modes: ["solo"], platforms: ["PC", "PlayStation", "Xbox"], year: 2023 },
+      { title: "시드 마이어의 문명 VI", english: "Sid Meier's Civilization VI", description: "문명을 이끌고 도시를 건설해 외교와 전쟁, 기술 연구로 세계를 발전시키는 턴제 전략 게임.", genres: ["전략", "시뮬레이션"], moods: ["전략", "도전"], playstyles: ["건설", "전략"], difficulty: "보통", session: "길게", modes: ["solo", "coop"], platforms: ["PC", "콘솔", "모바일"], year: 2016 },
+      { title: "포르자 호라이즌 5", english: "Forza Horizon 5", description: "멕시코의 다양한 풍경을 달리며 자동차와 레이스를 즐기는 오픈월드 레이싱 게임.", genres: ["레이싱", "오픈월드"], moods: ["경쟁", "탐험"], playstyles: ["탐험", "레이싱"], difficulty: "보통", session: "짧게", modes: ["solo", "coop"], platforms: ["PC", "Xbox"], year: 2021 }
+    ];
+
+    const tabs = document.querySelectorAll("[data-panel]");
+    const quizForm = document.querySelector("#quiz-form");
+    const quizMessage = document.querySelector("#quiz-message");
+    const quizResults = document.querySelector("#quiz-results");
+    const quizSummary = document.querySelector("#quiz-result-summary");
+    const quizGameList = document.querySelector("#quiz-game-list");
+    const searchForm = document.querySelector("#game-search-form");
+    const searchInput = document.querySelector("#played-game-query");
+    const searchButton = document.querySelector("#game-search-button");
+    const searchStatus = document.querySelector("#search-status");
+    const searchResults = document.querySelector("#search-results");
+    const similarButton = document.querySelector("#similar-button");
+    const similarStatus = document.querySelector("#similar-status");
+    const similarResults = document.querySelector("#similar-results");
+    const sourceGame = document.querySelector("#source-game");
+    const sourceLink = document.querySelector("#source-link");
+    const similarGameList = document.querySelector("#similar-game-list");
+    let selectedGame = null;
+    let searchRequest = 0;
+
+    function escapeHTML(value) {
+      return String(value ?? "").replace(/[&<>"']/g, character => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[character]);
+    }
+
+    function switchPanel(panelId) {
+      document.querySelectorAll(".panel[id$='-panel']").forEach(panel => {
+        panel.hidden = panel.id !== panelId;
+      });
+      tabs.forEach(tab => tab.setAttribute("aria-selected", String(tab.dataset.panel === panelId)));
+    }
+
+    tabs.forEach(tab => tab.addEventListener("click", () => switchPanel(tab.dataset.panel)));
+
+    function selectedValues(form, name) {
+      return [...form.querySelectorAll(`input[name="${name}"]:checked`)].map(input => input.value);
+    }
+
+    function recommendByTaste(form) {
+      const genres = selectedValues(form, "genre");
+      const moods = selectedValues(form, "mood");
+      const playstyles = selectedValues(form, "playstyle");
+      const modeInput = form.querySelector('input[name="mode"]:checked');
+      const mode = modeInput ? modeInput.value : "";
+      const difficultyInput = form.querySelector('input[name="difficulty"]:checked');
+      const difficulty = difficultyInput ? difficultyInput.value : "";
+      const sessionInput = form.querySelector('input[name="session"]:checked');
+      const session = sessionInput ? sessionInput.value : "";
+
+      return catalog
+        .map(game => {
+          const genreMatches = genres.filter(genre => game.genres.includes(genre)).length;
+          const moodMatches = moods.filter(mood => game.moods.includes(mood)).length;
+          const playstyleMatches = playstyles.filter(playstyle => game.playstyles.includes(playstyle)).length;
+          const modeMatches = mode && game.modes.includes(mode) ? 1 : 0;
+          const difficultyMatches = difficulty && game.difficulty === difficulty ? 1 : 0;
+          const sessionMatches = session && game.session === session ? 1 : 0;
+          const score = genreMatches * 3 + playstyleMatches * 3 + moodMatches * 2 +
+            modeMatches * 2 + difficultyMatches * 2 + sessionMatches * 2;
+          return { game, score };
+        })
+        .sort((a, b) => b.score - a.score || b.game.year - a.game.year)
+        .slice(0, 4);
+    }
+
+    function renderCatalogCards(results) {
+      quizGameList.innerHTML = results.map(({ game, score }, index) => `
+        <article class="game-card" style="animation-delay:${index * 35}ms">
+          <div class="game-card-top">
+            <h4>${escapeHTML(game.title)}<small>${escapeHTML(game.english)}</small></h4>
+            ${score ? `<span class="match-score">취향 ${score}점</span>` : ""}
+          </div>
+          <p class="game-description">${escapeHTML(game.description)}</p>
+          <div class="tag-row">${game.genres.map(genre => `<span class="tag">${escapeHTML(genre)}</span>`).join("")}</div>
+          <div class="game-footer"><span>${escapeHTML(game.platforms.join(" · "))}</span><span>${game.year}년</span></div>
+        </article>
+      `).join("");
+    }
+
+    quizForm.addEventListener("submit", event => {
+      event.preventDefault();
+      const preferenceCount = selectedValues(quizForm, "genre").length +
+        selectedValues(quizForm, "mood").length +
+        selectedValues(quizForm, "playstyle").length +
+        selectedValues(quizForm, "mode").length +
+        selectedValues(quizForm, "difficulty").length +
+        selectedValues(quizForm, "session").length;
+      if (!preferenceCount) {
+        quizMessage.classList.add("error");
+        quizMessage.textContent = "취향에 맞춰 추천할 수 있도록 한 가지 이상 골라주세요.";
+        quizResults.hidden = true;
+        return;
+      }
+
+      const results = recommendByTaste(quizForm);
+      const matches = results.filter(result => result.score > 0);
+      renderCatalogCards(matches);
+      quizResults.hidden = false;
+      quizMessage.classList.remove("error");
+      quizMessage.textContent = matches.length
+        ? "선택한 취향과 잘 맞는 게임부터 보여드려요."
+        : "선택한 취향과 일치하는 게임을 찾지 못했어요. 다른 항목도 골라보세요.";
+      quizSummary.textContent = `${preferenceCount}개 취향 조건을 반영해 ${matches.length}개를 골랐어요.`;
+      if (!matches.length) {
+        quizGameList.innerHTML = '<div class="empty-state">선택을 조금 넓혀주면 더 많은 게임을 추천할 수 있어요.</div>';
+      }
+    });
+
+    async function requestJSON(url) {
+      const response = await fetch(url);
+      let payload;
+      try {
+        payload = await response.json();
+      } catch {
+        throw new Error("서버 응답을 읽을 수 없습니다.");
+      }
+      if (!response.ok) throw new Error(payload.error || "요청을 완료하지 못했습니다.");
+      return payload;
+    }
+
+    function setStatus(element, message, isError = false) {
+      element.textContent = message;
+      element.classList.toggle("error", isError);
+    }
+
+    function safeImage(url) {
+      return typeof url === "string" && url.startsWith("https://") ? url : "";
+    }
+
+    function renderSearchChoices(items) {
+      searchResults.replaceChildren();
+      items.forEach(item => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "steam-result";
+        button.dataset.appid = item.id;
+        button.setAttribute("aria-pressed", "false");
+        const image = safeImage(item.image);
+        button.innerHTML = `
+          ${image ? `<img src="${escapeHTML(image)}" alt="" loading="lazy">` : ""}
+          <span><span class="steam-result-name">${escapeHTML(item.name)}</span>
+          <span class="steam-result-meta">${item.metascore ? `메타스코어 ${escapeHTML(item.metascore)} · ` : ""}Steam 게임</span></span>
+        `;
+        searchResults.append(button);
+      });
+    }
+
+    searchForm.addEventListener("submit", async event => {
+      event.preventDefault();
+      const query = searchInput.value.trim();
+      if (!query) {
+        setStatus(searchStatus, "게임 이름을 입력해 주세요.", true);
+        searchInput.focus();
+        return;
+      }
+
+      const requestId = ++searchRequest;
+      selectedGame = null;
+      similarButton.disabled = true;
+      similarResults.hidden = true;
+      searchResults.replaceChildren();
+      searchButton.disabled = true;
+      setStatus(searchStatus, "Steam에서 게임을 찾고 있어요...");
+      try {
+        const result = await requestJSON(`/api/search?q=${encodeURIComponent(query)}`);
+        if (requestId !== searchRequest) return;
+        renderSearchChoices(result.items);
+        setStatus(searchStatus, result.items.length
+          ? `검색 결과 ${result.items.length}개예요. 비슷한 게임을 찾을 항목을 선택해 주세요.`
+          : "일치하는 게임을 찾지 못했어요. 영문 제목이나 다른 표기로 검색해 보세요.");
+      } catch (error) {
+        if (requestId === searchRequest) setStatus(searchStatus, error.message, true);
+      } finally {
+        if (requestId === searchRequest) searchButton.disabled = false;
+      }
+    });
+
+    searchResults.addEventListener("click", event => {
+      const button = event.target.closest(".steam-result");
+      if (!button) return;
+      searchResults.querySelectorAll(".steam-result").forEach(item => item.setAttribute("aria-pressed", String(item === button)));
+      selectedGame = { id: button.dataset.appid, name: button.querySelector(".steam-result-name").textContent };
+      similarButton.disabled = false;
+      similarResults.hidden = true;
+      setStatus(similarStatus, `${selectedGame.name}을(를) 기준으로 추천을 준비했어요.`);
+    });
+
+    function renderSteamRecommendations(data) {
+      const source = data.source;
+      const image = safeImage(source.image);
+      sourceGame.innerHTML = `
+        <strong>선택한 게임 · ${escapeHTML(source.name)}</strong>
+        <p>${escapeHTML(source.description || "Steam 스토어에서 게임 정보를 불러왔어요.")}</p>
+      `;
+      sourceLink.href = source.url;
+      const games = data.recommendations || [];
+      similarGameList.innerHTML = games.map((game, index) => `
+        <article class="game-card" style="animation-delay:${index * 35}ms">
+          <div class="game-card-top">
+            <h4>${escapeHTML(game.name)}${game.year ? `<small>${escapeHTML(game.year)}년 출시</small>` : ""}</h4>
+            ${game.metascore ? `<span class="match-score">평점 ${escapeHTML(game.metascore)}</span>` : ""}
+          </div>
+          <p class="game-description">${escapeHTML(game.description || "Steam 스토어에서 자세한 정보를 확인해 보세요.")}</p>
+          <div class="tag-row">${(game.genres || []).slice(0, 4).map(genre => `<span class="tag">${escapeHTML(genre)}</span>`).join("")}</div>
+          <div class="game-footer"><span>${escapeHTML((game.platforms || []).join(" · ") || "Steam")}</span><a class="steam-link" href="${escapeHTML(game.url)}" target="_blank" rel="noopener noreferrer">상세 보기 ↗</a></div>
+        </article>
+      `).join("");
+      if (!games.length) {
+        similarGameList.innerHTML = '<div class="empty-state"><strong>유사 게임을 찾지 못했어요</strong>Steam에서 이 게임의 추천 항목을 제공하지 않는 것 같아요.</div>';
+      }
+      similarResults.hidden = false;
+      similarResults.scrollIntoView({ behavior: "smooth", block: "start" });
+      setStatus(similarStatus, `Steam 추천 ${games.length}개를 불러왔어요.`);
+    }
+
+    similarButton.addEventListener("click", async () => {
+      if (!selectedGame) {
+        setStatus(similarStatus, "검색 결과에서 기준 게임을 먼저 선택해 주세요.", true);
+        return;
+      }
+      similarButton.disabled = true;
+      similarResults.hidden = true;
+      setStatus(similarStatus, "선택한 게임 정보와 비슷한 게임을 Steam에서 불러오고 있어요...");
+      try {
+        const result = await requestJSON(`/api/similar?id=${encodeURIComponent(selectedGame.id)}`);
+        renderSteamRecommendations(result);
+      } catch (error) {
+        setStatus(similarStatus, error.message, true);
+      } finally {
+        similarButton.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
